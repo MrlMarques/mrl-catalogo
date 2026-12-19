@@ -12,7 +12,7 @@
 
    TODO para ligar o modo real: cole abaixo a URL /exec da implantação do
    Apps Script (apps-script/Codigo.gs) na planilha da loja. */
-const URL_PLANILHA = ''; // TODO: colar a URL /exec do Apps Script para ativar o modo real
+const URL_PLANILHA = 'https://script.google.com/macros/s/AKfycbxihRr4nnyXUxkvIgJKZz1JV2P4AUjQmc6eGoPbfvxmBihablHqXzX6132etzSbQKnN/exec';
 const WHATSAPP_MRL = '5512991421077';
 const CHAVE_DEMO = 'mrl-catalogo-demo-v1';
 const CHAVE_CART = 'mrl-catalogo-carrinho-v1';
