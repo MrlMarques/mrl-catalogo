@@ -32,6 +32,26 @@ const novoId = (p) => p + '-' + Date.now() + '-' + Math.floor(Math.random() * 10
 const precoFinal = (p) => (Number(p.precoPromo) > 0 && Number(p.precoPromo) < Number(p.preco)) ? Number(p.precoPromo) : Number(p.preco);
 const fotoSrc = (p) => (p && p.foto) ? p.foto : FOTO_PADRAO;
 
+/* Confirmação com diálogo próprio: o confirm() nativo não aparece em
+   PWA instalado na tela de início do iOS (retorna falso sem mostrar nada),
+   o que deixava os botões de excluir "mortos" no iPhone. */
+function confirmarAcao(texto, rotuloOk) {
+  return new Promise((resolve) => {
+    const dlg = $('dlg-confirmar');
+    $('confirmar-texto').textContent = texto;
+    $('confirmar-ok').textContent = rotuloOk || 'Excluir';
+    const limpar = () => {
+      $('confirmar-ok').onclick = null;
+      $('confirmar-cancelar').onclick = null;
+      dlg.oncancel = null;
+    };
+    $('confirmar-ok').onclick = () => { limpar(); dlg.close(); resolve(true); };
+    $('confirmar-cancelar').onclick = () => { limpar(); dlg.close(); resolve(false); };
+    dlg.oncancel = () => { limpar(); resolve(false); };
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else resolve(window.confirm(texto));
+  });
+}
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('mostra');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('mostra'), 3400);
@@ -213,10 +233,10 @@ function renderCarrinho() {
   $('checkout').classList.toggle('oculto', vazio);
   $('cart-itens').innerHTML = carrinho.map((i, idx) =>
     '<div class="item-carrinho"><img src="' + esc(i.foto) + '" alt="">' +
-    '<div style="flex:1;min-width:0"><div class="nome">' + esc(i.nome) + '</div>' +
+    '<div class="cart-info" style="flex:1;min-width:0"><div class="nome">' + esc(i.nome) + '</div>' +
     '<div class="det">' + (i.variacao ? esc(i.variacao) + ' • ' : '') + moeda(i.preco) + ' un.</div>' +
     '<div class="qtd" style="margin-top:6px"><button type="button" data-menos="' + idx + '">−</button><span>' + i.qtd + '</span><button type="button" data-mais="' + idx + '">+</button></div></div>' +
-    '<div style="text-align:right"><div style="font-weight:700;color:var(--dourado)">' + moeda(i.qtd * i.preco) + '</div>' +
+    '<div class="cart-acoes" style="text-align:right"><div style="font-weight:700;color:var(--dourado)">' + moeda(i.qtd * i.preco) + '</div>' +
     '<button type="button" class="btn ghost pequeno" data-remover="' + idx + '" style="margin-top:6px">Remover</button></div></div>').join('');
   $('cart-itens').querySelectorAll('[data-mais]').forEach((b) => b.addEventListener('click', () => { carrinho[+b.dataset.mais].qtd++; salvarCarrinho(); atualizarContador(); renderCarrinho(); }));
   $('cart-itens').querySelectorAll('[data-menos]').forEach((b) => b.addEventListener('click', () => {
@@ -375,7 +395,7 @@ function renderPedidos() {
       '<div class="nome">Pedido #' + esc(p.numero) + ' — ' + esc(p.cliente) + '</div>' +
       '<div class="det">' + itens + '<br>' + esc(p.entrega) + (p.endereco ? ': ' + esc(p.endereco) : '') +
       ' • ' + esc(p.pagamento) + (p.telefone ? ' • ' + esc(p.telefone) : '') + ' • ' + esc(p.criadoEm || '') + '</div></div>' +
-      '<div style="text-align:right"><div style="font-weight:700;color:var(--dourado)">' + moeda(p.total) + '</div>' +
+      '<div class="pedido-acoes" style="text-align:right"><div style="font-weight:700;color:var(--dourado)">' + moeda(p.total) + '</div>' +
       '<span class="status' + classe + '">' + esc(p.status) + '</span>' +
       '<select class="txt" data-status="' + esc(p.id) + '" style="margin-top:8px;padding:8px">' +
       STATUS_PEDIDO.map((s) => '<option' + (s === p.status ? ' selected' : '') + '>' + s + '</option>').join('') +
@@ -405,10 +425,16 @@ function renderProdutosPainel() {
   $('lista-produtos').querySelectorAll('[data-excluir]').forEach((b) =>
     b.addEventListener('click', async () => {
       const p = estado.produtos.find((x) => x.id === b.dataset.excluir);
-      if (!p || !confirm('Excluir o produto "' + p.nome + '"?')) return;
+      if (!p) return;
+      if (!(await confirmarAcao('Excluir o produto "' + p.nome + '"? Ele sai da vitrine e do painel.', 'Excluir produto'))) return;
+      const anteriores = estado.produtos;
       estado.produtos = estado.produtos.filter((x) => x.id !== p.id);
-      await sincronizar('excluirProduto', { id: p.id });
       renderProdutosPainel(); renderGrade(); renderResumo();
+      if (!(await sincronizar('excluirProduto', { id: p.id }))) {
+        estado.produtos = anteriores; // planilha recusou: produto volta
+        renderProdutosPainel(); renderGrade(); renderResumo();
+        return;
+      }
       toast('Produto excluído.');
     }));
 }
@@ -494,11 +520,18 @@ function renderCategoriasPainel() {
   $('lista-categorias').querySelectorAll('[data-excluir-cat]').forEach((b) =>
     b.addEventListener('click', async () => {
       const nome = b.dataset.excluirCat;
-      if (!confirm('Excluir a categoria "' + nome + '"? Os produtos dela vão para "Outros".')) return;
+      if (!(await confirmarAcao('Excluir a categoria "' + nome + '"? Os produtos dela vão para "Outros".', 'Excluir categoria'))) return;
+      const catsAnteriores = estado.categorias;
+      const prodsAnteriores = estado.produtos.map((p) => Object.assign({}, p));
       estado.categorias = estado.categorias.filter((c) => c !== nome);
       if (!estado.categorias.some((c) => semAcento(c) === 'outros')) estado.categorias.push('Outros');
       estado.produtos.forEach((p) => { if (p.categoria === nome) p.categoria = 'Outros'; });
-      await sincronizar('excluirCategoria', { nome });
+      if (!(await sincronizar('excluirCategoria', { nome }))) {
+        estado.categorias = catsAnteriores; estado.produtos = prodsAnteriores;
+        renderCategoriasPainel(); preencherCategoriasForm(estado.categorias[0]);
+        renderChips(); renderGrade(); renderProdutosPainel();
+        return;
+      }
       if (filtroCategoria === nome) filtroCategoria = 'Todos';
       renderCategoriasPainel(); preencherCategoriasForm(estado.categorias[0]);
       renderChips(); renderGrade(); renderProdutosPainel();
@@ -608,8 +641,8 @@ function ligarEventos() {
     toast('Categoria pronta: ' + criada);
   });
   $('config-form').addEventListener('submit', salvarConfig);
-  $('btn-restaurar').addEventListener('click', () => {
-    if (!confirm('Restaurar a demonstração? Produtos, pedidos e configurações de exemplo voltam ao início.')) return;
+  $('btn-restaurar').addEventListener('click', async () => {
+    if (!(await confirmarAcao('Restaurar a demonstração? Produtos, pedidos e configurações de exemplo voltam ao início.', 'Restaurar'))) return;
     estado = seedDemo(); carrinho = [];
     salvarDemo(); salvarCarrinho(); atualizarContador();
     aplicarConfig(); renderChips(); renderGrade(); renderPainel(); limparFormProduto();
