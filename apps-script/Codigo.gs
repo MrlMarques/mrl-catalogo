@@ -15,15 +15,23 @@
  *
  * ATUALIZAÇÕES FUTURAS: cole o código novo, salve e implante como NOVA VERSÃO
  * da implantação existente (a URL /exec continua a mesma). Só rode
- * prepararPlanilha() de novo se surgirem abas/colunas novas.
+ * prepararPlanilha() de novo se surgirem abas/colunas novas — ou nesta
+ * atualização das fotos (ver abaixo), para migrar as fotos antigas.
  *
  * Para um cliente pagante, a planilha e este script devem ficar na conta
  * Google do próprio cliente.
  *
- * FOTOS: a coluna Foto aceita URL de imagem (recomendado) ou a foto enviada
- * pelo painel, já recortada em quadrado e comprimida pelo site. Como cada
- * célula da planilha guarda no máximo ~50 mil caracteres, fotos enviadas
- * acima do limite são recusadas com o erro "foto_muito_grande".
+ * FOTOS: a foto enviada pelo painel NÃO fica mais dentro da célula (antes o
+ * texto da imagem deixava a célula e a linha gigantes). Agora o script salva
+ * o arquivo numa pasta do Google Drive chamada "MRL Catálogo — Fotos",
+ * compartilha como "qualquer pessoa com o link pode ver" (necessário para a
+ * vitrine mostrar a foto) e grava na coluna Foto só o link curto da imagem.
+ * URL de imagem colada manualmente continua funcionando como está.
+ * Não apague a pasta nem os arquivos dela, senão as fotos somem da vitrine.
+ * Ao rodar prepararPlanilha() depois desta atualização, o Google pode pedir
+ * uma autorização nova, do Drive — é só aceitar. Essa mesma execução migra
+ * automaticamente as fotos antigas que ainda estejam dentro das células
+ * para a pasta do Drive, deixando só o link na planilha.
  */
 
 var ABAS = {
@@ -60,7 +68,10 @@ var PRODUTOS_INICIAIS = [
   ['Carteira de couro', 'Acessórios', 69.9, 0, 'Couro legítimo com porta-cartões e bolso para cédulas.', 'Marrom, Preto', 'assets/carteira.jpg', 'Não']
 ];
 var STATUS_VALIDOS = ['Novo', 'Confirmado', 'Em separação', 'Saiu para entrega', 'Concluído', 'Cancelado'];
-var LIMITE_FOTO = 45000;
+var PASTA_FOTOS = 'MRL Catálogo — Fotos';
+// Teto do texto da foto enviada (data URL): ~1 milhão de caracteres ≈ 750 KB
+// de imagem. O site já recorta em quadrado e comprime bem abaixo disso.
+var LIMITE_FOTO = 1000000;
 
 // ---------- preparação da planilha ----------
 function prepararPlanilha() {
@@ -77,7 +88,9 @@ function prepararPlanilha() {
     aba.getRange(1, 1, 1, cabecalhos.length)
       .setBackground('#171200').setFontColor('#f5c518').setFontWeight('bold');
     aba.setFrozenRows(1);
-    aba.autoResizeColumns(1, cabecalhos.length);
+    // Na aba Produtos nada de autoResize: ele alargava a coluna Foto até
+    // caber o texto gigante da imagem. Larguras fixas em formatarProdutos_().
+    if (nome !== 'Produtos') aba.autoResizeColumns(1, cabecalhos.length);
   });
 
   var categorias = ss.getSheetByName('Categorias');
@@ -102,7 +115,59 @@ function prepararPlanilha() {
     var aba = ss.getSheetByName(nome);
     if (aba && aba.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(aba);
   });
-  return 'Planilha preparada: ' + Object.keys(ABAS).join(', ');
+  var migradas = migrarFotosAntigas_(produtos);
+  formatarProdutos_(produtos);
+  return 'Planilha preparada: ' + Object.keys(ABAS).join(', ') +
+    '. Fotos migradas para o Drive: ' + migradas + '.';
+}
+
+// Larguras fixas e quebra de texto da aba Produtos, para a planilha ficar
+// legível mesmo com link de foto e descrição longa.
+function formatarProdutos_(aba) {
+  var larguras = {
+    ID: 130, Nome: 200, Categoria: 130, Preco: 90, PrecoPromocional: 130,
+    Descricao: 240, Variacoes: 160, Foto: 140, Destaque: 90, Ativo: 70,
+    CriadoEm: 110
+  };
+  ABAS.Produtos.forEach(function (cab, i) {
+    if (larguras[cab]) aba.setColumnWidth(i + 1, larguras[cab]);
+  });
+  aba.setRowHeights(1, 1, 21);
+  if (aba.getLastRow() < 2) return;
+  var linhas = aba.getLastRow() - 1;
+  aba.setRowHeights(2, linhas, 21); // altura padrão: nenhuma linha gigante
+  aba.getRange(2, 1, linhas, ABAS.Produtos.length).setVerticalAlignment('middle');
+  ['Nome', 'Descricao', 'Variacoes'].forEach(function (cab) {
+    aba.getRange(2, ABAS.Produtos.indexOf(cab) + 1, linhas, 1)
+      .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+  });
+  // Foto: CLIP corta o link na largura da coluna, sem vazar nem alargar.
+  aba.getRange(2, ABAS.Produtos.indexOf('Foto') + 1, linhas, 1)
+    .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+}
+
+// Fotos antigas gravadas como texto (data URL) dentro da célula viram
+// arquivo na pasta do Drive + link curto na célula.
+function migrarFotosAntigas_(aba) {
+  if (aba.getLastRow() < 2) return 0;
+  var colFoto = ABAS.Produtos.indexOf('Foto') + 1;
+  var colNome = ABAS.Produtos.indexOf('Nome') + 1;
+  var linhas = aba.getLastRow() - 1;
+  var fotos = aba.getRange(2, colFoto, linhas, 1).getValues();
+  var nomes = aba.getRange(2, colNome, linhas, 1).getValues();
+  var migradas = 0;
+  fotos.forEach(function (linha, i) {
+    var foto = String(linha[0] || '');
+    if (foto.indexOf('data:image') !== 0) return;
+    try {
+      var url = salvarFotoDrive_(foto, nomes[i][0]);
+      if (url) {
+        aba.getRange(i + 2, colFoto).setValue(url);
+        migradas++;
+      }
+    } catch (err) { /* foto ilegível: deixa como está, sem travar o resto */ }
+  });
+  return migradas;
 }
 
 // ---------- utilidades ----------
@@ -226,11 +291,53 @@ function dadosPainel_() {
   return dados;
 }
 
+// ---------- fotos no Drive ----------
+// A célula Foto guarda só o link. Foto enviada (data URL) vira arquivo na
+// pasta do Drive; URL http(s) ou caminho de asset passa intacto.
+function pastaFotos_() {
+  var pastas = DriveApp.getFoldersByName(PASTA_FOTOS);
+  while (pastas.hasNext()) {
+    var pasta = pastas.next();
+    if (!pasta.isTrashed()) return pasta;
+  }
+  return DriveApp.createFolder(PASTA_FOTOS);
+}
+function salvarFotoDrive_(dataUrl, nomeProduto) {
+  var partes = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(dataUrl);
+  if (!partes) return '';
+  var mime = partes[1].toLowerCase();
+  var extensoes = {
+    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+    'image/gif': 'gif', 'image/svg+xml': 'svg'
+  };
+  var base = semAcento_(nomeProduto).replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 40) || 'produto';
+  var nomeArquivo = base + '-' + new Date().getTime() + '.' + (extensoes[mime] || 'jpg');
+  var blob = Utilities.newBlob(Utilities.base64Decode(partes[2]), mime, nomeArquivo);
+  var arquivo = pastaFotos_().createFile(blob);
+  arquivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // thumbnail carrega direto em <img> e já vem redimensionada (w1000).
+  return 'https://drive.google.com/thumbnail?id=' + arquivo.getId() + '&sz=w1000';
+}
+function resolverFoto_(foto, nomeProduto) {
+  if (foto.indexOf('data:') !== 0) return foto; // URL/caminho: como está
+  if (foto.indexOf('data:image') !== 0) return null; // data: que não é imagem
+  if (foto.length > LIMITE_FOTO) return null;
+  return salvarFotoDrive_(foto, nomeProduto) || null;
+}
+
 // ---------- gravações do painel ----------
 function salvarProduto_(produto) {
   if (!produto || !produto.nome) return 'produto_invalido';
-  var foto = String(produto.foto || '');
-  if (foto.length > LIMITE_FOTO) return 'foto_muito_grande';
+  var fotoBruta = String(produto.foto || '');
+  if (fotoBruta.length > LIMITE_FOTO) return 'foto_muito_grande';
+  var foto;
+  try {
+    foto = resolverFoto_(fotoBruta, produto.nome);
+  } catch (err) {
+    return 'foto_invalida';
+  }
+  if (foto === null) return 'foto_invalida';
   var id = produto.id || novoId_('prod');
   var existente = lerAba_('Produtos').filter(function (p) { return String(p.ID) === String(id); })[0];
   gravarLinha_('Produtos', [

@@ -87,7 +87,7 @@ flowchart LR
 | `ItensPedido` | ID, PedidoId, ProdutoId, ProdutoNome, Variacao, Quantidade, PrecoUnitario, Subtotal |
 | `Configuracoes` | Chave, Valor (nomeLoja, whatsapp, taxaEntrega, horario, endereco) |
 
-A coluna **Foto** aceita URL de imagem (recomendado para catálogos grandes) ou a foto enviada pelo painel, já recortada e comprimida. Como cada célula da planilha guarda no máximo cerca de 50 mil caracteres, fotos enviadas acima do limite são recusadas com aviso — nesse caso, use uma foto menor ou uma URL.
+A coluna **Foto** guarda só o link da imagem. A foto enviada pelo painel (recortada em quadrado e comprimida pelo site) é salva pelo script numa pasta do Google Drive chamada **"MRL Catálogo — Fotos"**, compartilhada como "qualquer pessoa com o link pode ver", e a célula recebe apenas a URL curta — nada de texto gigante deformando a planilha. URL de imagem colada manualmente também funciona. Não apague a pasta nem os arquivos dela, senão as fotos somem da vitrine. Ao atualizar para esta versão, execute `prepararPlanilha()` uma vez: o Google pode pedir autorização do Drive, e a execução migra automaticamente fotos antigas que ainda estejam dentro das células para a pasta.
 
 ## Instalação para um cliente
 
@@ -112,7 +112,7 @@ A coluna **Foto** aceita URL de imagem (recomendado para catálogos grandes) ou 
 
 - O envio usa o WhatsApp comum: o cliente confirma o envio na tela do WhatsApp. Envio automático exige a API oficial paga.
 - Pagamento online dentro do catálogo fica fora desta versão; o pagamento é combinado no WhatsApp.
-- Fotos enviadas pelo painel são comprimidas para caber na planilha; para muitos produtos, URL de imagem é o caminho mais leve.
+- Fotos enviadas pelo painel vão para a pasta "MRL Catálogo — Fotos" no Google Drive da conta da loja e ficam públicas para quem tem o link (necessário para a vitrine exibir); a planilha guarda só o link.
 
 ## Estrutura do projeto
 

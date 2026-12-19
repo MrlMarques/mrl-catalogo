@@ -283,7 +283,7 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
           <label class="campo" for="pf-variacoes">Variações (separadas por vírgula, opcional)</label>
           <input class="txt" id="pf-variacoes" maxlength="160" placeholder="Ex.: Preto, Branco, Azul">
           <label class="campo">Foto do produto</label>
-          <img class="foto-previa" id="pf-foto-previa" alt="Prévia da foto do produto">
+          <img class="foto-previa" id="pf-foto-previa" alt="Prévia da foto do produto" referrerpolicy="no-referrer">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn ghost pequeno" id="pf-foto-btn" type="button">Enviar foto do aparelho</button>
             <button class="btn ghost pequeno oculto" id="pf-foto-remover" type="button">Remover foto</button>
@@ -350,7 +350,7 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
 <!-- DETALHE DO PRODUTO -->
 <dialog id="dlg-detalhe"><div class="dlg-in">
   <button class="dlg-fechar" data-fechar="dlg-detalhe" type="button">Fechar</button>
-  <div class="detail-img"><img id="det-foto" alt=""></div>
+  <div class="detail-img"><img id="det-foto" alt="" referrerpolicy="no-referrer"></div>
   <div class="cat" id="det-cat" style="font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase"></div>
   <h2 id="det-nome"></h2>
   <p id="det-desc" style="color:var(--muted);line-height:1.55;font-size:14px"></p>
@@ -413,6 +413,6 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
 </div></dialog>
 
 <div id="toast" role="status"></div>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

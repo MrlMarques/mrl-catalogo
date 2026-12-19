@@ -1,7 +1,7 @@
 // Projeto Catálogo Online — service worker (cache versionado).
 // Ao publicar uma versão nova, suba o número do cache e o ?v= do app.js no index.html.
-const CACHE_NAME = 'mrl-catalogo-v4';
-const ARQUIVOS = ['./', 'index.html', 'js/app.js?v=1', 'manifest.json', 'icon.svg'];
+const CACHE_NAME = 'mrl-catalogo-v5';
+const ARQUIVOS = ['./', 'index.html', 'js/app.js?v=5', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

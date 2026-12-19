@@ -183,7 +183,7 @@ function renderGrade() {
     const promo = Number(p.precoPromo) > 0 && Number(p.precoPromo) < Number(p.preco);
     const off = promo ? Math.round((1 - p.precoPromo / p.preco) * 100) : 0;
     return '<article class="card">' +
-      '<div class="ph"><img src="' + esc(fotoSrc(p)) + '" alt="' + esc(p.nome) + '" loading="lazy">' +
+      '<div class="ph"><img src="' + esc(fotoSrc(p)) + '" alt="' + esc(p.nome) + '" loading="lazy" referrerpolicy="no-referrer">' +
       (promo ? '<span class="tag">-' + off + '%</span>' : '') +
       (p.destaque ? '<span class="tag destaque">DESTAQUE</span>' : '') + '</div>' +
       '<div class="corpo"><div class="cat">' + esc(p.categoria) + '</div>' +
@@ -232,7 +232,7 @@ function renderCarrinho() {
   $('cart-vazio').classList.toggle('oculto', !vazio);
   $('checkout').classList.toggle('oculto', vazio);
   $('cart-itens').innerHTML = carrinho.map((i, idx) =>
-    '<div class="item-carrinho"><img src="' + esc(i.foto) + '" alt="">' +
+    '<div class="item-carrinho"><img src="' + esc(i.foto) + '" alt="" referrerpolicy="no-referrer">' +
     '<div class="cart-info" style="flex:1;min-width:0"><div class="nome">' + esc(i.nome) + '</div>' +
     '<div class="det">' + (i.variacao ? esc(i.variacao) + ' • ' : '') + moeda(i.preco) + ' un.</div>' +
     '<div class="qtd" style="margin-top:6px"><button type="button" data-menos="' + idx + '">−</button><span>' + i.qtd + '</span><button type="button" data-mais="' + idx + '">+</button></div></div>' +
@@ -414,7 +414,7 @@ function renderPedidos() {
 }
 function renderProdutosPainel() {
   $('lista-produtos').innerHTML = estado.produtos.length ? estado.produtos.map((p) =>
-    '<div class="lista-item"><img src="' + esc(fotoSrc(p)) + '" alt="">' +
+    '<div class="lista-item"><img src="' + esc(fotoSrc(p)) + '" alt="" referrerpolicy="no-referrer">' +
     '<div class="cresce"><div class="nome">' + esc(p.nome) + (p.ativo ? '' : ' <span style="color:var(--vermelho)">(pausado)</span>') + '</div>' +
     '<div class="det">' + esc(p.categoria) + ' • ' + moeda(precoFinal(p)) + (p.destaque ? ' • destaque' : '') + '</div></div>' +
     '<button type="button" class="btn ghost pequeno" data-editar="' + esc(p.id) + '">Editar</button>' +
@@ -491,8 +491,8 @@ async function salvarProduto(ev) {
   }
   const urlFoto = $('pf-foto-url').value.trim();
   const foto = urlFoto || fotoForm;
-  if (!demo() && foto.startsWith('data:') && foto.length > 45000) {
-    toast('A foto ficou grande demais para a planilha. Envie uma foto menor ou use uma URL de foto.');
+  if (!demo() && foto.startsWith('data:') && foto.length > 950000) {
+    toast('A foto ficou grande demais para enviar. Envie uma foto menor ou use uma URL de foto.');
     return;
   }
   const produto = {
@@ -572,7 +572,7 @@ function processarFoto(arquivo) {
       URL.revokeObjectURL(url);
       let qualidade = 0.82;
       let dataUrl = canvas.toDataURL('image/jpeg', qualidade);
-      while (dataUrl.length > 44000 && qualidade > 0.4) {
+      while (dataUrl.length > 700000 && qualidade > 0.4) {
         qualidade -= 0.14;
         dataUrl = canvas.toDataURL('image/jpeg', qualidade);
       }
