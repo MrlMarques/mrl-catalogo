@@ -43,7 +43,7 @@ function seedDemo() {
     ({ id, nome, categoria, preco, precoPromo, descricao, variacoes, foto: 'assets/' + foto + '.jpg', destaque: !!destaque, ativo: true });
   return {
     config: {
-      nomeLoja: 'Projeto Catálogo Online', whatsapp: WHATSAPP_MRL, taxaEntrega: 7, pedidoMinimo: 30,
+      nomeLoja: 'Projeto Catálogo Online', whatsapp: WHATSAPP_MRL, taxaEntrega: 7,
       horario: 'Seg a Sáb, 8h às 18h', endereco: 'Rua das Flores, 123 — Centro'
     },
     categorias: ['Eletrônicos', 'Casa', 'Acessórios', 'Presentes'],
@@ -128,7 +128,6 @@ function aplicarConfig() {
   document.title = (c.nomeLoja || 'Catálogo Online') + ' — MRL Marques';
   $('info-horario').textContent = c.horario || '';
   $('info-taxa').textContent = 'Entrega ' + moeda(c.taxaEntrega);
-  $('info-minimo').textContent = 'Pedido mínimo ' + moeda(c.pedidoMinimo);
   $('selo-demo').classList.toggle('oculto', !demo());
   $('selo-demo-painel').classList.toggle('oculto', !demo());
   $('bloco-restaurar').classList.toggle('oculto', !demo());
@@ -239,11 +238,7 @@ function atualizarTotais() {
     'Subtotal: ' + moeda(t.subtotal) + '<br>' +
     (entrega === 'Entrega' ? 'Taxa de entrega: ' + moeda(t.taxa) + '<br>' : 'Retirada na loja: sem taxa<br>') +
     '<span class="total">Total: ' + moeda(t.total) + '</span>';
-  const minimo = Number(estado.config.pedidoMinimo || 0);
-  const abaixo = t.subtotal > 0 && t.subtotal < minimo;
-  $('ck-aviso').classList.toggle('oculto', !abaixo);
-  if (abaixo) $('ck-aviso').textContent = 'Pedido mínimo de ' + moeda(minimo) + ' em produtos. Faltam ' + moeda(minimo - t.subtotal) + '.';
-  $('ck-enviar').disabled = abaixo || carrinho.length === 0;
+  $('ck-enviar').disabled = carrinho.length === 0;
 }
 function montarMensagem(pedido) {
   const linhas = ['Olá, ' + estado.config.nomeLoja + '! Quero fazer um pedido:', ''];
@@ -513,7 +508,7 @@ function renderCategoriasPainel() {
 function preencherConfig() {
   const c = estado.config;
   $('cf-nome').value = c.nomeLoja || ''; $('cf-whatsapp').value = c.whatsapp || '';
-  $('cf-taxa').value = c.taxaEntrega; $('cf-minimo').value = c.pedidoMinimo;
+  $('cf-taxa').value = c.taxaEntrega;
   $('cf-horario').value = c.horario || ''; $('cf-endereco').value = c.endereco || '';
 }
 async function salvarConfig(ev) {
@@ -521,7 +516,7 @@ async function salvarConfig(ev) {
   estado.config = {
     nomeLoja: $('cf-nome').value.trim() || 'Projeto Catálogo Online',
     whatsapp: $('cf-whatsapp').value.replace(/\D/g, ''),
-    taxaEntrega: Number($('cf-taxa').value || 0), pedidoMinimo: Number($('cf-minimo').value || 0),
+    taxaEntrega: Number($('cf-taxa').value || 0),
     horario: $('cf-horario').value.trim(), endereco: $('cf-endereco').value.trim()
   };
   await sincronizar('salvarConfig', { config: estado.config });

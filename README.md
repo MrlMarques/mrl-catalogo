@@ -37,7 +37,7 @@ O projeto tem dois modos, trocados por uma única configuração (`URL_PLANILHA`
 - **Detalhe do produto** — foto maior, descrição, variações (cor, tamanho etc.) e quantidade
 - **Carrinho** — adicionar, alterar quantidade e remover, com subtotal sempre visível
 - **Checkout** — nome, WhatsApp com máscara, entrega ou retirada, endereço, pagamento em Pix, cartão ou dinheiro com campo de troco
-- **Taxa de entrega e pedido mínimo** aplicados automaticamente, com aviso do que falta para o mínimo
+- **Taxa de entrega** aplicada automaticamente no pedido
 - **Enviar pedido pelo WhatsApp** — prévia da mensagem formatada e abertura da conversa da loja com o pedido pronto
 
 **Para a loja (painel com senha)**
@@ -47,7 +47,7 @@ O projeto tem dois modos, trocados por uma única configuração (`URL_PLANILHA`
 - **Produtos** — cadastrar, editar, pausar e excluir; preço promocional, variações, destaque e ativo/inativo
 - **Foto do produto** — botão "Enviar foto do aparelho" com prévia: a foto é recortada em quadrado (ideal 800×800 px) e comprimida automaticamente, ou informe uma URL de imagem
 - **Categorias** — criar categoria nova direto no cadastro do produto ou na área "Categorias da loja"; ao excluir, os produtos dela vão para "Outros", sem apagar nenhum produto
-- **Configurações** — nome da loja, WhatsApp, taxa de entrega, pedido mínimo, horário e endereço de retirada
+- **Configurações** — nome da loja, WhatsApp, taxa de entrega, horário e endereço de retirada
 - **PWA instalável** — funciona no celular como aplicativo, com campos que não disparam zoom no iPhone
 
 ## Como funciona o fluxo
@@ -85,7 +85,7 @@ flowchart LR
 | `Categorias` | ID, Nome |
 | `Pedidos` | ID, Numero, Cliente, Telefone, Entrega, Endereco, Pagamento, Troco, Subtotal, TaxaEntrega, Total, Status, CriadoEm |
 | `ItensPedido` | ID, PedidoId, ProdutoId, ProdutoNome, Variacao, Quantidade, PrecoUnitario, Subtotal |
-| `Configuracoes` | Chave, Valor (nomeLoja, whatsapp, taxaEntrega, pedidoMinimo, horario, endereco) |
+| `Configuracoes` | Chave, Valor (nomeLoja, whatsapp, taxaEntrega, horario, endereco) |
 
 A coluna **Foto** aceita URL de imagem (recomendado para catálogos grandes) ou a foto enviada pelo painel, já recortada e comprimida. Como cada célula da planilha guarda no máximo cerca de 50 mil caracteres, fotos enviadas acima do limite são recusadas com aviso — nesse caso, use uma foto menor ou uma URL.
 
@@ -103,7 +103,7 @@ A coluna **Foto** aceita URL de imagem (recomendado para catálogos grandes) ou 
 
 ## Personalização
 
-- **Nome, WhatsApp, taxa, mínimo, horário e endereço** — direto no painel, em Configurações.
+- **Nome, WhatsApp, taxa, horário e endereço** — direto no painel, em Configurações.
 - **Produtos e categorias** — pelo painel, sem tocar em código.
 - **Identidade visual** — tema MRL Marques (preto, amarelo, circuitos e elemento hexagonal); cores e fontes ficam no topo do `index.html`, nas variáveis `--bg`, `--dourado` e `--mono`.
 - **Foto dos produtos de exemplo** — arquivos em `assets/`; troque pelos produtos reais da loja pelo painel.

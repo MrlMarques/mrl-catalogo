@@ -42,7 +42,6 @@ var CONFIG_INICIAL = {
   nomeLoja: 'Projeto Catálogo Online',
   whatsapp: '5512991421077',
   taxaEntrega: 7,
-  pedidoMinimo: 30,
   horario: 'Seg a Sáb, 8h às 18h',
   endereco: 'Rua das Flores, 123 — Centro'
 };
@@ -182,7 +181,6 @@ function lerConfig_() {
     if (linha.Chave) config[linha.Chave] = linha.Valor;
   });
   config.taxaEntrega = numero_(config.taxaEntrega);
-  config.pedidoMinimo = numero_(config.pedidoMinimo);
   config.whatsapp = String(config.whatsapp || '');
   return config;
 }
@@ -321,7 +319,6 @@ function registrarPedido_(pedido) {
       variacao: String(item.variacao || '').slice(0, 60), qtd: qtd, preco: preco
     });
   }
-  if (subtotal < config.pedidoMinimo) return { erro: 'abaixo_do_minimo' };
   var entrega = pedido.entrega === 'Retirada' ? 'Retirada' : 'Entrega';
   if (entrega === 'Entrega' && !String(pedido.endereco || '').trim()) return { erro: 'endereco_obrigatorio' };
   var taxa = entrega === 'Entrega' ? config.taxaEntrega : 0;

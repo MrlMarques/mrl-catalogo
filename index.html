@@ -150,7 +150,6 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
       <div class="info">
         <span id="info-horario"></span>
         <span id="info-taxa"></span>
-        <span id="info-minimo"></span>
       </div>
     </div>
     <div class="busca">
@@ -278,12 +277,8 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
           <input class="txt" id="cf-nome" maxlength="60" required>
           <label class="campo" for="cf-whatsapp">WhatsApp da loja (com DDD)</label>
           <input class="txt" id="cf-whatsapp" inputmode="tel" maxlength="18" placeholder="(12) 99142-1077">
-          <div class="linha">
-            <div><label class="campo" for="cf-taxa">Taxa de entrega (R$)</label>
-              <input class="txt" id="cf-taxa" type="number" min="0" step="0.01"></div>
-            <div><label class="campo" for="cf-minimo">Pedido mínimo (R$)</label>
-              <input class="txt" id="cf-minimo" type="number" min="0" step="0.01"></div>
-          </div>
+          <label class="campo" for="cf-taxa">Taxa de entrega (R$)</label>
+          <input class="txt" id="cf-taxa" type="number" min="0" step="0.01">
           <label class="campo" for="cf-horario">Horário de funcionamento</label>
           <input class="txt" id="cf-horario" maxlength="60" placeholder="Seg a Sáb, 8h às 18h">
           <label class="campo" for="cf-endereco">Endereço para retirada</label>
@@ -347,7 +342,6 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
       <input class="txt" id="ck-troco" type="number" min="0" step="0.01" placeholder="Ex.: 100">
     </div>
     <div class="totais" id="ck-totais"></div>
-    <div class="aviso oculto" id="ck-aviso"></div>
     <button class="btn" id="ck-enviar" type="button" style="width:100%">Enviar pedido pelo WhatsApp</button>
     <button class="btn ghost" id="ck-continuar" type="button" style="width:100%;margin-top:8px">Continuar comprando</button>
   </div>
@@ -363,6 +357,6 @@ pre.previa{background:#000;border:1px solid var(--borda);border-radius:12px;padd
 </div></dialog>
 
 <div id="toast" role="status"></div>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>
