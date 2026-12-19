@@ -100,6 +100,8 @@ let detalheAtual = null;
 let detalheQtd = 1;
 let pedidoPendente = null;
 let fotoForm = ''; // foto escolhida no formulário de produto (data URL ou caminho)
+let viewAtual = 'vitrine';
+let carregandoCatalogo = false;
 
 function salvarDemo() {
   if (!demo()) return;
@@ -178,7 +180,7 @@ function htmlPreco(p) {
 }
 function renderGrade() {
   const lista = produtosVisiveis();
-  $('vitrine-vazia').classList.toggle('oculto', lista.length > 0);
+  $('vitrine-vazia').classList.toggle('oculto', lista.length > 0 || carregandoCatalogo);
   $('grade').innerHTML = lista.map((p) => {
     const promo = Number(p.precoPromo) > 0 && Number(p.precoPromo) < Number(p.preco);
     const off = promo ? Math.round((1 - p.precoPromo / p.preco) * 100) : 0;
@@ -208,11 +210,46 @@ function abrirDetalhe(id) {
   $('det-variacao').innerHTML = vars.map((v) => '<option>' + esc(v) + '</option>').join('');
   $('det-qtd').textContent = '1';
   $('dlg-detalhe').showModal();
+  atualizarBarraCarrinho();
 }
 
 /* ---------------- carrinho e checkout ---------------- */
+function abrirCarrinho() {
+  renderCarrinho();
+  $('dlg-carrinho').showModal();
+  atualizarBarraCarrinho();
+}
 function atualizarContador() {
   $('cart-count').textContent = carrinho.reduce((s, i) => s + i.qtd, 0);
+  atualizarBarraCarrinho();
+}
+/* Barra fixa do carrinho no celular/tablet (CSS esconde no desktop, onde o
+   cabeçalho já mostra o botão). Some com carrinho vazio, fora da vitrine ou
+   com qualquer diálogo aberto (detalhe, carrinho, prévia, confirmação). */
+function atualizarBarraCarrinho() {
+  const qtd = carrinho.reduce((s, i) => s + i.qtd, 0);
+  const dialogoAberto = document.querySelector('dialog[open]');
+  const mostrar = qtd > 0 && viewAtual === 'vitrine' && !dialogoAberto;
+  const barra = $('barra-carrinho');
+  barra.classList.toggle('visivel', mostrar);
+  document.body.classList.toggle('com-barra-carrinho', mostrar);
+  if (mostrar) {
+    $('barra-qtd').textContent = qtd + (qtd === 1 ? ' item no carrinho' : ' itens no carrinho');
+    $('barra-total').textContent = moeda(totaisCarrinho('Retirada').subtotal);
+  }
+}
+/* Esqueleto de carregamento da vitrine enquanto os produtos vêm da planilha. */
+function mostrarSkeleton(mostrar) {
+  const skel = $('grade-skeleton');
+  if (mostrar && !skel.children.length) {
+    skel.innerHTML = Array.from({ length: 6 }, () =>
+      '<div class="skel-card"><div class="skel-bloco skel-foto"></div>' +
+      '<div class="skel-bloco skel-linha curta"></div><div class="skel-bloco skel-linha"></div>' +
+      '<div class="skel-bloco skel-linha preco"></div></div>').join('');
+  }
+  skel.classList.toggle('oculto', !mostrar);
+  $('grade').classList.toggle('oculto', mostrar);
+  if (mostrar) $('vitrine-vazia').classList.add('oculto');
 }
 function adicionarAoCarrinho(produto, variacao, qtd) {
   const chave = produto.id + '|' + variacao;
@@ -319,8 +356,10 @@ async function enviarPedido() {
 
 /* ---------------- painel da loja ---------------- */
 function mostrarView(nome) {
+  viewAtual = nome;
   ['vitrine', 'login', 'painel'].forEach((v) => $('view-' + v).classList.toggle('oculto', v !== nome));
   window.scrollTo({ top: 0 });
+  atualizarBarraCarrinho();
 }
 async function abrirPainel() {
   if (demo()) { painelAberto = true; mostrarView('painel'); renderPainel(); return; }
@@ -586,7 +625,8 @@ function processarFoto(arquivo) {
 /* ---------------- ligação dos eventos ---------------- */
 function ligarEventos() {
   $('busca').addEventListener('input', (e) => { buscaTexto = e.target.value; renderGrade(); });
-  $('btn-carrinho').addEventListener('click', () => { renderCarrinho(); $('dlg-carrinho').showModal(); });
+  $('btn-carrinho').addEventListener('click', abrirCarrinho);
+  $('barra-carrinho').addEventListener('click', abrirCarrinho);
   $('btn-painel').addEventListener('click', abrirPainel);
   $('btn-entrar').addEventListener('click', entrarPainel);
   $('login-senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarPainel(); });
@@ -597,6 +637,46 @@ function ligarEventos() {
     c.addEventListener('click', () => trocarAba(c.dataset.aba)));
   document.querySelectorAll('[data-fechar]').forEach((b) =>
     b.addEventListener('click', () => $(b.dataset.fechar).close()));
+  document.querySelectorAll('dialog').forEach((d) =>
+    d.addEventListener('close', () => setTimeout(atualizarBarraCarrinho, 0)));
+  // gaveta do detalhe: tocar fora (no fundo escuro) fecha
+  $('dlg-detalhe').addEventListener('click', (e) => {
+    const r = $('dlg-detalhe').getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      $('dlg-detalhe').close();
+    }
+  });
+  // gaveta do detalhe: arrastar a alça para baixo fecha
+  const alca = $('det-alca');
+  let arrastoY = null;
+  alca.addEventListener('pointerdown', (e) => { arrastoY = e.clientY; alca.setPointerCapture(e.pointerId); });
+  alca.addEventListener('pointermove', (e) => {
+    if (arrastoY === null) return;
+    const dy = Math.max(0, e.clientY - arrastoY);
+    $('dlg-detalhe').style.transform = 'translateY(' + dy + 'px)';
+  });
+  const fimArrasto = (e) => {
+    if (arrastoY === null) return;
+    const dy = e.clientY - arrastoY;
+    arrastoY = null;
+    $('dlg-detalhe').style.transform = '';
+    if (dy > 90) $('dlg-detalhe').close();
+  };
+  alca.addEventListener('pointerup', fimArrasto);
+  alca.addEventListener('pointercancel', fimArrasto);
+  // cabeçalho compacto ao rolar (com folga para não piscar)
+  const topo = document.querySelector('header.topo');
+  let rolagemPendente = false;
+  window.addEventListener('scroll', () => {
+    if (rolagemPendente) return;
+    rolagemPendente = true;
+    requestAnimationFrame(() => {
+      rolagemPendente = false;
+      const y = window.scrollY;
+      if (y > 90) topo.classList.add('compacto');
+      else if (y < 40) topo.classList.remove('compacto');
+    });
+  }, { passive: true });
   $('det-menos').addEventListener('click', () => { detalheQtd = Math.max(1, detalheQtd - 1); $('det-qtd').textContent = detalheQtd; });
   $('det-mais').addEventListener('click', () => { detalheQtd = Math.min(99, detalheQtd + 1); $('det-qtd').textContent = detalheQtd; });
   $('det-adicionar').addEventListener('click', () => {
@@ -661,12 +741,23 @@ async function iniciar() {
   carregarDemo();
   ligarEventos();
   limparFormProduto();
-  aplicarConfig(); renderChips(); renderGrade(); atualizarContador();
-  if (!demo()) {
+  aplicarConfig(); renderChips(); atualizarContador();
+  if (demo()) {
+    renderGrade();
+  } else {
+    carregandoCatalogo = true;
+    mostrarSkeleton(true);
     try {
       await carregarReal();
+      carregandoCatalogo = false;
+      mostrarSkeleton(false);
       aplicarConfig(); renderChips(); renderGrade(); preencherCategoriasForm(estado.categorias[0]);
     } catch (e) {
+      carregandoCatalogo = false;
+      mostrarSkeleton(false);
+      $('grade').innerHTML = '';
+      $('vitrine-vazia').textContent = 'Não consegui carregar o catálogo agora. Confira a conexão e recarregue a página.';
+      $('vitrine-vazia').classList.remove('oculto');
       toast('Não consegui carregar o catálogo da planilha agora.');
     }
   }
